@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Gym Attendance SPA · Face</title>
+
+	<!-- Icons -->
+	<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+	<link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+	<header class="topbar">
+		<div class="brand">
+			<div class="logo"><i class="fa-solid fa-dumbbell"></i></div>
+			<div>
+				<div class="brandTitle">Gym Attendance</div>
+				<div class="brandSub">SPA · Azure Face</div>
+			</div>
+		</div>
+
+		<nav class="nav">
+			<a href="#/dashboard" class="navLink" data-route="dashboard"><i
+					class="fa-solid fa-chart-simple"></i><span>Dashboard</span></a>
+			<a href="#/scan" class="navLink" data-route="scan"><i
+					class="fa-solid fa-camera"></i><span>Escanear</span></a>
+			<a href="#/register" class="navLink" data-route="register"><i
+					class="fa-solid fa-user-plus"></i><span>Registro</span></a>
+			<a href="#/settings" class="navLink" data-route="settings"><i
+					class="fa-solid fa-gear"></i><span>Config</span></a>
+		</nav>
+	</header>
+
+	<main class="container">
+		<!-- Toast -->
+		<div id="toast" class="toast" aria-live="polite" aria-atomic="true"></div>
+
+		<!-- DASHBOARD -->
+		<section id="view-dashboard" class="view">
+			<div class="viewHeader">
+				<h1>Dashboard</h1>
+				<p class="muted">Estado actual</p>
+			</div>
+
+			<div class="grid grid-2">
+				<div class="card">
+					<div class="cardTitle"><i class="fa-solid fa-person-walking"></i> Dentro ahora</div>
+					<div class="kpis">
+						<div class="kpi">
+							<div class="kpiValue" id="kpiMembersInside">0</div>
+							<div class="kpiLabel">Socios</div>
+						</div>
+						<div class="kpi">
+							<div class="kpiValue" id="kpiGuestsInside">0</div>
+							<div class="kpiLabel">Invitados</div>
+						</div>
+						<div class="kpi">
+							<div class="kpiValue" id="kpiTotalInside">0</div>
+							<div class="kpiLabel">Total</div>
+						</div>
+					</div>
+					<div class="divider"></div>
+					<div class="small muted">
+						Consejo: Haz entradas/movimientos/salidas desde <b>Escanear</b>.
+					</div>
+				</div>
+
+				<div class="card">
+					<div class="cardTitle"><i class="fa-solid fa-people-roof"></i> Ocupación por sala</div>
+					<div id="roomsList" class="rooms"></div>
+				</div>
+			</div>
+
+			<div class="card">
+				<div class="cardTitle"><i class="fa-solid fa-clock-rotate-left"></i> Últimas acciones</div>
+				<div id="recentLog" class="log"></div>
+			</div>
+		</section>
+
+		<!-- SCAN -->
+		<section id="view-scan" class="view hidden">
+			<div class="viewHeader">
+				<h1>Escanear cara</h1>
+				<p class="muted">Entrada · Movimiento entre salas · Salida (todo por reconocimiento facial).</p>
+			</div>
+
+			<div class="grid grid-2">
+				<div class="card">
+					<div class="cardTitle"><i class="fa-solid fa-sliders"></i> Acción</div>
+
+					<div class="segmented" role="tablist" aria-label="Acción">
+						<button class="segBtn active" id="modeEntry" data-mode="entry" type="button">
+							<i class="fa-solid fa-right-to-bracket"></i> Entrada
+						</button>
+						<button class="segBtn" id="modeMove" data-mode="move" type="button">
+							<i class="fa-solid fa-shuffle"></i> Mover a sala
+						</button>
+						<button class="segBtn" id="modeExit" data-mode="exit" type="button">
+							<i class="fa-solid fa-right-from-bracket"></i> Salida
+						</button>
+					</div>
+
+					<div id="movePanel" class="panel hidden">
+						<label class="label">Sala destino</label>
+						<select id="roomSelect" class="input"></select>
+						<div class="help muted">Se validará aforo antes de permitir el acceso.</div>
+					</div>
+
+					<div class="divider"></div>
+
+					<div class="actionsRow">
+						<button id="btnStartCam" class="btn" type="button">
+							<i class="fa-solid fa-video"></i> Activar cámara
+						</button>
+						<button id="btnStopCam" class="btn btnGhost" type="button" disabled>
+							<i class="fa-solid fa-video-slash"></i> Parar
+						</button>
+					</div>
+
+					<div class="cameraWrap">
+						<video id="video" playsinline autoplay muted></video>
+						<canvas id="canvas" class="hidden"></canvas>
+					</div>
+
+					<div class="actionsRow">
+						<button id="btnScan" class="btn btnPrimary" type="button" disabled>
+							<i class="fa-solid fa-camera-retro"></i> Escanear
+						</button>
+						<button id="btnAddGuest" class="btn btnGhost" type="button" disabled
+							title="Solo tras reconocer un socio dentro">
+							<i class="fa-solid fa-user-plus"></i> Añadir invitado (+1)
+						</button>
+					</div>
+
+					<div class="hint muted">
+						Si “Cara no reconocida”, prueba mejor luz, encuadre y registra más fotos por socio (puedes
+						re-registrar creando otro socio).
+					</div>
+				</div>
+
+				<div class="card">
+					<div class="cardTitle"><i class="fa-solid fa-id-badge"></i> Resultado</div>
+
+					<div id="scanResult" class="resultBox muted">
+						Aún no hay escaneo.
+					</div>
+
+					<div class="divider"></div>
+
+					<div class="cardTitle"><i class="fa-solid fa-list-check"></i> Resumen de sesión (salida)</div>
+					<div id="exitSummary" class="resultBox muted">
+						Haz una <b>Salida</b> para ver el resumen.
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- REGISTER -->
+		<section id="view-register" class="view hidden">
+			<div class="viewHeader">
+				<h1>Registro de socio</h1>
+				<p class="muted">Crea un Person en Azure y guarda perfil local en el navegador.</p>
+			</div>
+
+			<div class="grid grid-2">
+				<div class="card">
+					<div class="cardTitle"><i class="fa-solid fa-user-plus"></i> Datos</div>
+
+					<label class="label" for="regName">Nombre y apellidos</label>
+					<input id="regName" class="input" placeholder="Ej: Ana García" autocomplete="name" />
+
+					<label class="label" for="regNote">Nota (opcional)</label>
+					<input id="regNote" class="input" placeholder="Ej: Socio VIP / Turno mañana" />
+
+					<div class="divider"></div>
+
+					<div class="actionsRow">
+						<button id="btnRegStartCam" class="btn" type="button">
+							<i class="fa-solid fa-video"></i> Activar cámara
+						</button>
+						<button id="btnRegStopCam" class="btn btnGhost" type="button" disabled>
+							<i class="fa-solid fa-video-slash"></i> Parar
+						</button>
+					</div>
+
+					<div class="cameraWrap">
+						<video id="regVideo" playsinline autoplay muted></video>
+						<canvas id="regCanvas" class="hidden"></canvas>
+					</div>
+
+					<div class="actionsRow">
+						<button id="btnRegister" class="btn btnPrimary" type="button" disabled>
+							<i class="fa-solid fa-check"></i> Registrar socio
+						</button>
+					</div>
+
+					<div class="hint muted">
+						Consejo: coloca la cara centrada, bien iluminada, sin contraluz.
+					</div>
+				</div>
+
+				<div class="card">
+					<div class="cardTitle"><i class="fa-solid fa-users"></i> Socios guardados</div>
+					<div id="membersList" class="members"></div>
+					<div class="divider"></div>
+					<button id="btnClearLocal" class="btn btnDanger" type="button">
+						<i class="fa-solid fa-trash"></i> Borrar datos locales (localStorage)
+					</button>
+					<div class="help muted">
+						Esto NO borra datos en Azure (PersonGroup/Persons). Solo el navegador.
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- SETTINGS -->
+		<section id="view-settings" class="view hidden">
+			<div class="viewHeader">
+				<h1>Configuración</h1>
+				<p class="muted">Ajustes del demo.</p>
+			</div>
+
+			<div class="card">
+				<div class="cardTitle"><i class="fa-solid fa-cloud"></i> Azure Face</div>
+				<div class="small muted">
+					Edita <code>app.js</code> y rellena:
+					<ul class="bullets">
+						<li><code>AZURE_ENDPOINT</code> (ej: https://TU-RECURSO.cognitiveservices.azure.com)</li>
+						<li><code>AZURE_KEY</code> (Key1/Key2 del recurso Face)</li>
+					</ul>
+					El código usa rutas tipo <code>/face/v1.0/...</code> (compatibles con REST). Si tu recurso requiere
+					<code>v1.2</code>, ajusta <code>FACE_API_VERSION</code>.
+				</div>
+
+				<div class="divider"></div>
+
+				<div class="grid grid-2">
+					<div>
+						<div class="label">PersonGroupId</div>
+						<div class="mono" id="cfgGroupId">—</div>
+					</div>
+					<div>
+						<div class="label">Modelo de reconocimiento</div>
+						<div class="mono" id="cfgRecModel">—</div>
+					</div>
+				</div>
+
+				<div class="divider"></div>
+
+				<button id="btnInitAzure" class="btn btnPrimary" type="button">
+					<i class="fa-solid fa-wand-magic-sparkles"></i> Inicializar PersonGroup (crear si no existe)
+				</button>
+
+				<div class="help muted">
+					Si el grupo ya existe, lo deja tal cual.
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<footer class="footer">
+		<div class="muted small">
+			Demo SPA · Iñigo Samuel Jiménez Montoro
+		</div>
+	</footer>
+
+	<script src="app.js"></script>
+</body>
+
+</html>
